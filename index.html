@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Probit Titanic</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: una columna de informe econométrico (~880px), bloques numerados por etapa real del análisis, tablas y gráficos en tinta naval */
+:root{
+  --bg:#eef2f5; --paper:#ffffff; --ink:#14243a; --muted:#56657a; --rule:#cfd8e2;
+  --sea:#1f5f8b; --brass:#a8741a; --pos:#2f7d4f; --neg:#b23a3a;
+  --c1:#1f5f8b; --c2:#a8741a; --c3:#7a4fa0;
+  --display:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --body:"IBM Plex Sans","Segoe UI",Roboto,Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0d1622; --paper:#142131; --ink:#e3eaf2; --muted:#9aabbf; --rule:#2a3b50;
+  --sea:#6fb0dc; --brass:#e0a948; --pos:#6cc591; --neg:#ef7d7d;
+  --c1:#6fb0dc; --c2:#e0a948; --c3:#b892dc; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1622; --paper:#142131; --ink:#e3eaf2; --muted:#9aabbf; --rule:#2a3b50;
+  --sea:#6fb0dc; --brass:#e0a948; --pos:#6cc591; --neg:#ef7d7d;
+  --c1:#6fb0dc; --c2:#e0a948; --c3:#b892dc; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15.5px;line-height:1.6;margin:0}
+.wrap{max-width:900px;margin:0 auto;padding-block:40px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:28px}
+header{display:flex;flex-direction:column;gap:10px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--brass)}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(30px,5.5vw,46px);line-height:1.05;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h2{font-family:var(--display);font-weight:700;font-size:21px;margin:0;text-wrap:balance;display:flex;gap:10px;align-items:baseline}
+h2 .n{font-family:var(--mono);font-size:13px;color:var(--brass);font-weight:500}
+h3{font-family:var(--display);font-weight:600;font-size:16px;margin:0}
+p{margin:0;max-width:68ch}
+.lede{color:var(--muted);font-size:17px}
+section{background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:22px clamp(16px,3vw,28px);display:flex;flex-direction:column;gap:14px;min-width:0}
+.src{font-family:var(--mono);font-size:12.5px;color:var(--muted);word-break:break-all}
+.src a{color:var(--sea)}
+.formula{font-family:var(--mono);font-size:14px;background:var(--bg);border-radius:4px;padding:12px 14px;overflow-x:auto;white-space:nowrap}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--rule);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{font-family:var(--mono);font-weight:500;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:2px solid var(--ink)}
+td.v{font-family:var(--body)}
+.sig{color:var(--brass);font-family:var(--mono)}
+.note{font-size:13px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:4px;overflow:hidden}
+#fitStats{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.stat{background:var(--paper);padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.stat .k{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.stat .val{font-family:var(--display);font-weight:700;font-size:22px;font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.two>*{min-width:0}
+@media (max-width:640px){.two{grid-template-columns:1fr}}
+svg text{fill:var(--muted);font-family:var(--mono);font-size:11px}
+.bars .row{display:grid;grid-template-columns:170px 1fr 70px;gap:10px;align-items:center;font-size:14px}
+.bars{display:flex;flex-direction:column;gap:8px}
+.track{position:relative;height:16px;background:var(--bg);border-radius:2px}
+.track .zero{position:absolute;top:-3px;bottom:-3px;width:1px;background:var(--muted)}
+.track .bar{position:absolute;top:2px;bottom:2px;border-radius:2px}
+.track .ci{position:absolute;top:7px;height:2px;background:var(--ink);opacity:.55}
+.bars .num{font-family:var(--mono);font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+@media (max-width:520px){.bars .row{grid-template-columns:110px 1fr 58px;font-size:13px}}
+.sim{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.field select,.field input[type=number]{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:4px;padding:7px 9px}
+.field input[type=range]{accent-color:var(--sea)}
+.out{display:flex;gap:18px;align-items:center;flex-wrap:wrap;padding:14px;border:1px solid var(--rule);border-radius:4px}
+.out .big{font-family:var(--display);font-weight:800;font-size:44px;font-variant-numeric:tabular-nums;color:var(--sea)}
+.meter{flex:1;min-width:160px;height:10px;background:var(--bg);border-radius:5px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--sea);transition:width .25s}
+@media (prefers-reduced-motion:reduce){.meter i{transition:none}}
+.interp{display:flex;flex-direction:column;gap:10px;padding-left:18px;margin:0}
+.interp li{max-width:70ch}
+button{font:inherit;font-size:14px;color:var(--paper);background:var(--sea);border:0;border-radius:4px;padding:8px 14px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+details summary{cursor:pointer;font-weight:600}
+pre{font-family:var(--mono);font-size:12.5px;background:var(--bg);padding:14px;border-radius:4px;overflow-x:auto;line-height:1.5;margin:10px 0 0}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:16px;height:3px;border-radius:2px}
+.callout{border-left:3px solid var(--brass);padding:4px 0 4px 14px}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="eyebrow">Econometría · Modelos de elección binaria</div>
+  <h1>¿Quién sobrevivió al Titanic? Un modelo probit</h1>
+  <p class="lede">Estimación por máxima verosimilitud de la probabilidad de sobrevivir al hundimiento del RMS Titanic (15 de abril de 1912) según clase, sexo, edad, familia a bordo y tarifa pagada. Todo el cálculo corre en este archivo, en JavaScript, sobre los datos incrustados.</p>
+  <p class="src">Datos: <a href="https://github.com/datasciencedojo/datasets/blob/master/titanic.csv" target="_blank" rel="noopener">github.com/datasciencedojo/datasets/blob/master/titanic.csv</a> (muestra de entrenamiento de Kaggle, 891 pasajeros).</p>
+  <div class="toolbar">
+    <button id="btnFetch" type="button">Volver a descargar desde GitHub</button>
+    <span class="note" id="status">Usando la copia incrustada del CSV.</span>
+  </div>
+</header>
+
+<section>
+  <h2><span class="n">1</span>Especificación</h2>
+  <p>La variable dependiente es <b>Survived</b> (1 = sobrevivió). El probit supone una variable latente <i>y*</i> = x′β + ε con ε ~ N(0,1); se observa sobrevivir cuando <i>y*</i> &gt; 0, de modo que:</p>
+  <div class="formula">P(Survived = 1 | x) = Φ(β₀ + β₁·2ª clase + β₂·3ª clase + β₃·Mujer + β₄·Edad + β₅·SibSp + β₆·Parch + β₇·ln(1+Tarifa))</div>
+  <p class="note">Base: hombre de 1ª clase. SibSp = hermanos o cónyuge a bordo; Parch = padres o hijos a bordo; la tarifa entra en logaritmo por su fuerte asimetría (de £0 a £512). Se excluyen <span id="nMiss">177</span> registros sin edad, así que la muestra de estimación es de <b id="nUsed">714</b> pasajeros.</p>
+  <p class="note callout">Sobre la tripulación: este conjunto público contiene solo pasajeros. Los cerca de 900 tripulantes no tienen registros individuales con estas variables en los repositorios abiertos, de modo que el modelo describe la supervivencia de los pasajeros.</p>
+</section>
+
+<section>
+  <h2><span class="n">2</span>Los datos de un vistazo</h2>
+  <div class="stats" id="descStats"></div>
+  <div class="tbl"><table id="tblCross"></table></div>
+  <p class="note">Tasa de supervivencia observada (pasajeros) en los 891 registros, por sexo y clase.</p>
+</section>
+
+<section>
+  <h2><span class="n">3</span>Coeficientes estimados</h2>
+  <div class="tbl"><table id="tblCoef"></table></div>
+  <p class="note">Newton-Raphson, <span id="iters"></span> iteraciones. Errores estándar a partir de la inversa de la matriz de información observada. *** p&lt;0,01; ** p&lt;0,05; * p&lt;0,10. Los coeficientes están en unidades de la normal estándar (z) y solo su signo y significancia se leen directamente.</p>
+</section>
+
+<section>
+  <h2><span class="n">4</span>Efectos marginales promedio</h2>
+  <p>Cambio en la probabilidad de sobrevivir, promediado sobre los 714 pasajeros. Para las dicotómicas (clase, sexo) es el cambio discreto de 0 a 1; para las continuas, la derivada ∂P/∂x = φ(x′β)·β.</p>
+  <div class="bars" id="ameBars"></div>
+  <div class="tbl"><table id="tblAME"></table></div>
+  <p class="note">Errores estándar por método delta. La línea fina sobre cada barra es el intervalo de confianza al 95 %. Edad, SibSp y Parch: por unidad adicional; tarifa: por cada aumento de 1 en ln(1+tarifa), es decir, multiplicar la tarifa por ≈2,7.</p>
+</section>
+
+<section>
+  <h2><span class="n">5</span>Bondad de ajuste</h2>
+  <div class="stats" id="fitStats"></div>
+  <div class="two">
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <h3>Matriz de confusión (umbral 0,5)</h3>
+      <div class="tbl"><table id="tblConf"></table></div>
+      <p class="note" id="confNote"></p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <h3>Curva ROC</h3>
+      <svg id="roc" viewBox="0 0 300 260" width="100%" role="img" aria-label="Curva ROC del modelo probit"></svg>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">6</span>Probabilidad predicha por edad</h2>
+  <p>Pasajero sin familia a bordo, con la tarifa mediana de su clase.</p>
+  <div class="legend">
+    <span><i style="background:var(--c1)"></i>1ª clase</span>
+    <span><i style="background:var(--c2)"></i>2ª clase</span>
+    <span><i style="background:var(--c3)"></i>3ª clase</span>
+  </div>
+  <div class="two">
+    <div><h3>Mujeres</h3><svg id="curveF" viewBox="0 0 320 220" width="100%" role="img" aria-label="Probabilidad predicha para mujeres"></svg></div>
+    <div><h3>Hombres</h3><svg id="curveM" viewBox="0 0 320 220" width="100%" role="img" aria-label="Probabilidad predicha para hombres"></svg></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">7</span>Simulador de pasajero</h2>
+  <div class="sim">
+    <label class="field" for="sClass">Clase
+      <select id="sClass"><option value="1">1ª clase</option><option value="2">2ª clase</option><option value="3" selected>3ª clase</option></select></label>
+    <label class="field" for="sSex">Sexo
+      <select id="sSex"><option value="male" selected>Hombre</option><option value="female">Mujer</option></select></label>
+    <label class="field" for="sAge">Edad: <b id="sAgeV">28</b> años
+      <input id="sAge" type="range" min="0" max="80" value="28"></label>
+    <label class="field" for="sSib">Hermanos o cónyuge a bordo
+      <input id="sSib" type="number" min="0" max="8" value="0"></label>
+    <label class="field" for="sPar">Padres o hijos a bordo
+      <input id="sPar" type="number" min="0" max="6" value="0"></label>
+    <label class="field" for="sFare">Tarifa (£)
+      <input id="sFare" type="number" min="0" max="520" step="0.5" value="8.05"></label>
+  </div>
+  <div class="out">
+    <div><div class="note">Probabilidad estimada de sobrevivir</div><div class="big" id="sOut">–</div></div>
+    <div class="meter"><i id="sBar" style="width:0"></i></div>
+    <div class="note" id="sXb"></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">8</span>Interpretación</h2>
+  <ol class="interp" id="interp"></ol>
+</section>
+
+<section>
+  <h2><span class="n">9</span>Réplica en Python</h2>
+  <p class="note">Los resultados de esta página coinciden con <code>statsmodels</code> (Probit, versión 0.15). Este es el código para reproducirlos:</p>
+  <details>
+    <summary>Ver código Python</summary>
+<pre>import numpy as np, pandas as pd, statsmodels.api as sm
+
+url = "https://raw.githubusercontent.com/datasciencedojo/datasets/master/titanic.csv"
+d = pd.read_csv(url).dropna(subset=["Age"])
+
+X = pd.DataFrame({
+    "clase2": (d.Pclass == 2).astype(float),
+    "clase3": (d.Pclass == 3).astype(float),
+    "mujer":  (d.Sex == "female").astype(float),
+    "edad":   d.Age,
+    "sibsp":  d.SibSp,
+    "parch":  d.Parch,
+    "ln_tarifa": np.log1p(d.Fare),
+})
+X = sm.add_constant(X)
+modelo = sm.Probit(d.Survived, X).fit()
+print(modelo.summary())
+print(modelo.get_margeff(at="overall").summary())   # efectos marginales promedio</pre>
+  </details>
+</section>
+</div>
+
+<script id="csv" type="text/plain">Survived,Pclass,Sex,Age,SibSp,Parch,Fare
+0,3,male,22.0,1,0,7.25
+1,1,female,38.0,1,0,71.2833
+1,3,female,26.0,0,0,7.925
+1,1,female,35.0,1,0,53.1
+0,3,male,35.0,0,0,8.05
+0,3,male,,0,0,8.4583
+0,1,male,54.0,0,0,51.8625
+0,3,male,2.0,3,1,21.075
+1,3,female,27.0,0,2,11.1333
+1,2,female,14.0,1,0,30.0708
+1,3,female,4.0,1,1,16.7
+1,1,female,58.0,0,0,26.55
+0,3,male,20.0,0,0,8.05
+0,3,male,39.0,1,5,31.275
+0,3,female,14.0,0,0,7.8542
+1,2,female,55.0,0,0,16.0
+0,3,male,2.0,4,1,29.125
+1,2,male,,0,0,13.0
+0,3,female,31.0,1,0,18.0
+1,3,female,,0,0,7.225
+0,2,male,35.0,0,0,26.0
+1,2,male,34.0,0,0,13.0
+1,3,female,15.0,0,0,8.0292
+1,1,male,28.0,0,0,35.5
+0,3,female,8.0,3,1,21.075
+1,3,female,38.0,1,5,31.3875
+0,3,male,,0,0,7.225
+0,1,male,19.0,3,2,263.0
+1,3,female,,0,0,7.8792
+0,3,male,,0,0,7.8958
+0,1,male,40.0,0,0,27.7208
+1,1,female,,1,0,146.5208
+1,3,female,,0,0,7.75
+0,2,male,66.0,0,0,10.5
+0,1,male,28.0,1,0,82.1708
+0,1,male,42.0,1,0,52.0
+1,3,male,,0,0,7.2292
+0,3,male,21.0,0,0,8.05
+0,3,female,18.0,2,0,18.0
+1,3,female,14.0,1,0,11.2417
+0,3,female,40.0,1,0,9.475
+0,2,female,27.0,1,0,21.0
+0,3,male,,0,0,7.8958
+1,2,female,3.0,1,2,41.5792
+1,3,female,19.0,0,0,7.8792
+0,3,male,,0,0,8.05
+0,3,male,,1,0,15.5
+1,3,female,,0,0,7.75
+0,3,male,,2,0,21.6792
+0,3,female,18.0,1,0,17.8
+0,3,male,7.0,4,1,39.6875
+0,3,male,21.0,0,0,7.8
+1,1,female,49.0,1,0,76.7292
+1,2,female,29.0,1,0,26.0
+0,1,male,65.0,0,1,61.9792
+1,1,male,,0,0,35.5
+1,2,female,21.0,0,0,10.5
+0,3,male,28.5,0,0,7.2292
+1,2,female,5.0,1,2,27.75
+0,3,male,11.0,5,2,46.9
+0,3,male,22.0,0,0,7.2292
+1,1,female,38.0,0,0,80.0
+0,1,male,45.0,1,0,83.475
+0,3,male,4.0,3,2,27.9
+0,1,male,,0,0,27.7208
+1,3,male,,1,1,15.2458
+1,2,female,29.0,0,0,10.5
+0,3,male,19.0,0,0,8.1583
+1,3,female,17.0,4,2,7.925
+0,3,male,26.0,2,0,8.6625
+0,2,male,32.0,0,0,10.5
+0,3,female,16.0,5,2,46.9
+0,2,male,21.0,0,0,73.5
+0,3,male,26.0,1,0,14.4542
+1,3,male,32.0,0,0,56.4958
+0,3,male,25.0,0,0,7.65
+0,3,male,,0,0,7.8958
+0,3,male,,0,0,8.05
+1,2,male,0.83,0,2,29.0
+1,3,female,30.0,0,0,12.475
+0,3,male,22.0,0,0,9.0
+1,3,male,29.0,0,0,9.5
+1,3,female,,0,0,7.7875
+0,1,male,28.0,0,0,47.1
+1,2,female,17.0,0,0,10.5
+1,3,female,33.0,3,0,15.85
+0,3,male,16.0,1,3,34.375
+0,3,male,,0,0,8.05
+1,1,female,23.0,3,2,263.0
+0,3,male,24.0,0,0,8.05
+0,3,male,29.0,0,0,8.05
+0,3,male,20.0,0,0,7.8542
+0,1,male,46.0,1,0,61.175
+0,3,male,26.0,1,2,20.575
+0,3,male,59.0,0,0,7.25
+0,3,male,,0,0,8.05
+0,1,male,71.0,0,0,34.6542
+1,1,male,23.0,0,1,63.3583
+1,2,female,34.0,0,1,23.0
+0,2,male,34.0,1,0,26.0
+0,3,female,28.0,0,0,7.8958
+0,3,male,,0,0,7.8958
+0,1,male,21.0,0,1,77.2875
+0,3,male,33.0,0,0,8.6542
+0,3,male,37.0,2,0,7.925
+0,3,male,28.0,0,0,7.8958
+1,3,female,21.0,0,0,7.65
+1,3,male,,0,0,7.775
+0,3,male,38.0,0,0,7.8958
+1,3,female,,1,0,24.15
+0,1,male,47.0,0,0,52.0
+0,3,female,14.5,1,0,14.4542
+0,3,male,22.0,0,0,8.05
+0,3,female,20.0,1,0,9.825
+0,3,female,17.0,0,0,14.4583
+0,3,male,21.0,0,0,7.925
+0,3,male,70.5,0,0,7.75
+0,2,male,29.0,1,0,21.0
+0,1,male,24.0,0,1,247.5208
+0,3,female,2.0,4,2,31.275
+0,2,male,21.0,2,0,73.5
+0,3,male,,0,0,8.05
+0,2,male,32.5,1,0,30.0708
+1,2,female,32.5,0,0,13.0
+0,1,male,54.0,0,1,77.2875
+1,3,male,12.0,1,0,11.2417
+0,3,male,,0,0,7.75
+1,3,male,24.0,0,0,7.1417
+1,3,female,,1,1,22.3583
+0,3,male,45.0,0,0,6.975
+0,3,male,33.0,0,0,7.8958
+0,3,male,20.0,0,0,7.05
+0,3,female,47.0,1,0,14.5
+1,2,female,29.0,1,0,26.0
+0,2,male,25.0,0,0,13.0
+0,2,male,23.0,0,0,15.0458
+1,1,female,19.0,0,2,26.2833
+0,1,male,37.0,1,0,53.1
+0,3,male,16.0,0,0,9.2167
+0,1,male,24.0,0,0,79.2
+0,3,female,,0,2,15.2458
+1,3,female,22.0,0,0,7.75
+1,3,female,24.0,1,0,15.85
+0,3,male,19.0,0,0,6.75
+0,2,male,18.0,0,0,11.5
+0,2,male,19.0,1,1,36.75
+1,3,male,27.0,0,0,7.7958
+0,3,female,9.0,2,2,34.375
+0,2,male,36.5,0,2,26.0
+0,2,male,42.0,0,0,13.0
+0,2,male,51.0,0,0,12.525
+1,1,female,22.0,1,0,66.6
+0,3,male,55.5,0,0,8.05
+0,3,male,40.5,0,2,14.5
+0,3,male,,0,0,7.3125
+0,1,male,51.0,0,1,61.3792
+1,3,female,16.0,0,0,7.7333
+0,3,male,30.0,0,0,8.05
+0,3,male,,0,0,8.6625
+0,3,male,,8,2,69.55
+0,3,male,44.0,0,1,16.1
+1,2,female,40.0,0,0,15.75
+0,3,male,26.0,0,0,7.775
+0,3,male,17.0,0,0,8.6625
+0,3,male,1.0,4,1,39.6875
+1,3,male,9.0,0,2,20.525
+1,1,female,,0,1,55.0
+0,3,female,45.0,1,4,27.9
+0,1,male,,0,0,25.925
+0,3,male,28.0,0,0,56.4958
+0,1,male,61.0,0,0,33.5
+0,3,male,4.0,4,1,29.125
+1,3,female,1.0,1,1,11.1333
+0,3,male,21.0,0,0,7.925
+0,1,male,56.0,0,0,30.6958
+0,3,male,18.0,1,1,7.8542
+0,3,male,,3,1,25.4667
+0,1,female,50.0,0,0,28.7125
+0,2,male,30.0,0,0,13.0
+0,3,male,36.0,0,0,0.0
+0,3,female,,8,2,69.55
+0,2,male,,0,0,15.05
+0,3,male,9.0,4,2,31.3875
+1,2,male,1.0,2,1,39.0
+1,3,female,4.0,0,2,22.025
+0,1,male,,0,0,50.0
+1,3,female,,1,0,15.5
+1,1,male,45.0,0,0,26.55
+0,3,male,40.0,1,1,15.5
+0,3,male,36.0,0,0,7.8958
+1,2,female,32.0,0,0,13.0
+0,2,male,19.0,0,0,13.0
+1,3,female,19.0,1,0,7.8542
+1,2,male,3.0,1,1,26.0
+1,1,female,44.0,0,0,27.7208
+1,1,female,58.0,0,0,146.5208
+0,3,male,,0,0,7.75
+0,3,male,42.0,0,1,8.4042
+1,3,female,,0,0,7.75
+0,2,female,24.0,0,0,13.0
+0,3,male,28.0,0,0,9.5
+0,3,male,,8,2,69.55
+0,3,male,34.0,0,0,6.4958
+0,3,male,45.5,0,0,7.225
+1,3,male,18.0,0,0,8.05
+0,3,female,2.0,0,1,10.4625
+0,3,male,32.0,1,0,15.85
+1,3,male,26.0,0,0,18.7875
+1,3,female,16.0,0,0,7.75
+1,1,male,40.0,0,0,31.0
+0,3,male,24.0,0,0,7.05
+1,2,female,35.0,0,0,21.0
+0,3,male,22.0,0,0,7.25
+0,2,male,30.0,0,0,13.0
+0,3,male,,1,0,7.75
+1,1,female,31.0,1,0,113.275
+1,3,female,27.0,0,0,7.925
+0,2,male,42.0,1,0,27.0
+1,1,female,32.0,0,0,76.2917
+0,2,male,30.0,0,0,10.5
+1,3,male,16.0,0,0,8.05
+0,2,male,27.0,0,0,13.0
+0,3,male,51.0,0,0,8.05
+0,3,male,,0,0,7.8958
+1,1,male,38.0,1,0,90.0
+0,3,male,22.0,0,0,9.35
+1,2,male,19.0,0,0,10.5
+0,3,male,20.5,0,0,7.25
+0,2,male,18.0,0,0,13.0
+0,3,female,,3,1,25.4667
+1,1,female,35.0,1,0,83.475
+0,3,male,29.0,0,0,7.775
+0,2,male,59.0,0,0,13.5
+1,3,female,5.0,4,2,31.3875
+0,2,male,24.0,0,0,10.5
+0,3,female,,0,0,7.55
+0,2,male,44.0,1,0,26.0
+1,2,female,8.0,0,2,26.25
+0,2,male,19.0,0,0,10.5
+0,2,male,33.0,0,0,12.275
+0,3,female,,1,0,14.4542
+1,3,female,,1,0,15.5
+0,2,male,29.0,0,0,10.5
+0,3,male,22.0,0,0,7.125
+0,3,male,30.0,0,0,7.225
+0,1,male,44.0,2,0,90.0
+0,3,female,25.0,0,0,7.775
+1,2,female,24.0,0,2,14.5
+1,1,male,37.0,1,1,52.5542
+0,2,male,54.0,1,0,26.0
+0,3,male,,0,0,7.25
+0,3,female,29.0,1,1,10.4625
+0,1,male,62.0,0,0,26.55
+0,3,male,30.0,1,0,16.1
+0,3,female,41.0,0,2,20.2125
+1,3,female,29.0,0,2,15.2458
+1,1,female,,0,0,79.2
+1,1,female,30.0,0,0,86.5
+1,1,female,35.0,0,0,512.3292
+1,2,female,50.0,0,1,26.0
+0,3,male,,0,0,7.75
+1,3,male,3.0,4,2,31.3875
+0,1,male,52.0,1,1,79.65
+0,1,male,40.0,0,0,0.0
+0,3,female,,0,0,7.75
+0,2,male,36.0,0,0,10.5
+0,3,male,16.0,4,1,39.6875
+1,3,male,25.0,1,0,7.775
+1,1,female,58.0,0,1,153.4625
+1,1,female,35.0,0,0,135.6333
+0,1,male,,0,0,31.0
+1,3,male,25.0,0,0,0.0
+1,2,female,41.0,0,1,19.5
+0,1,male,37.0,0,1,29.7
+1,3,female,,0,0,7.75
+1,1,female,63.0,1,0,77.9583
+0,3,female,45.0,0,0,7.75
+0,2,male,,0,0,0.0
+0,3,male,7.0,4,1,29.125
+1,3,female,35.0,1,1,20.25
+0,3,male,65.0,0,0,7.75
+0,3,male,28.0,0,0,7.8542
+0,3,male,16.0,0,0,9.5
+1,3,male,19.0,0,0,8.05
+0,1,male,,0,0,26.0
+0,3,male,33.0,0,0,8.6625
+1,3,male,30.0,0,0,9.5
+0,3,male,22.0,0,0,7.8958
+1,2,male,42.0,0,0,13.0
+1,3,female,22.0,0,0,7.75
+1,1,female,26.0,0,0,78.85
+1,1,female,19.0,1,0,91.0792
+0,2,male,36.0,0,0,12.875
+0,3,female,24.0,0,0,8.85
+0,3,male,24.0,0,0,7.8958
+0,1,male,,0,0,27.7208
+0,3,male,23.5,0,0,7.2292
+0,1,female,2.0,1,2,151.55
+1,1,male,,0,0,30.5
+1,1,female,50.0,0,1,247.5208
+1,3,female,,0,0,7.75
+1,3,male,,2,0,23.25
+0,3,male,19.0,0,0,0.0
+1,2,female,,0,0,12.35
+0,3,male,,0,0,8.05
+1,1,male,0.92,1,2,151.55
+1,1,female,,0,0,110.8833
+1,1,female,17.0,1,0,108.9
+0,2,male,30.0,1,0,24.0
+1,1,female,30.0,0,0,56.9292
+1,1,female,24.0,0,0,83.1583
+1,1,female,18.0,2,2,262.375
+0,2,female,26.0,1,1,26.0
+0,3,male,28.0,0,0,7.8958
+0,2,male,43.0,1,1,26.25
+1,3,female,26.0,0,0,7.8542
+1,2,female,24.0,1,0,26.0
+0,2,male,54.0,0,0,14.0
+1,1,female,31.0,0,2,164.8667
+1,1,female,40.0,1,1,134.5
+0,3,male,22.0,0,0,7.25
+0,3,male,27.0,0,0,7.8958
+1,2,female,30.0,0,0,12.35
+1,2,female,22.0,1,1,29.0
+0,3,male,,8,2,69.55
+1,1,female,36.0,0,0,135.6333
+0,3,male,61.0,0,0,6.2375
+1,2,female,36.0,0,0,13.0
+1,3,female,31.0,1,1,20.525
+1,1,female,16.0,0,1,57.9792
+1,3,female,,2,0,23.25
+0,1,male,45.5,0,0,28.5
+0,1,male,38.0,0,1,153.4625
+0,3,male,16.0,2,0,18.0
+1,1,female,,1,0,133.65
+0,3,male,,0,0,7.8958
+0,1,male,29.0,1,0,66.6
+1,1,female,41.0,0,0,134.5
+1,3,male,45.0,0,0,8.05
+0,1,male,45.0,0,0,35.5
+1,2,male,2.0,1,1,26.0
+1,1,female,24.0,3,2,263.0
+0,2,male,28.0,0,0,13.0
+0,2,male,25.0,0,0,13.0
+0,2,male,36.0,0,0,13.0
+1,2,female,24.0,0,0,13.0
+1,2,female,40.0,0,0,13.0
+1,3,female,,1,0,16.1
+1,3,male,3.0,1,1,15.9
+0,3,male,42.0,0,0,8.6625
+0,3,male,23.0,0,0,9.225
+0,1,male,,0,0,35.0
+0,3,male,15.0,1,1,7.2292
+0,3,male,25.0,1,0,17.8
+0,3,male,,0,0,7.225
+0,3,male,28.0,0,0,9.5
+1,1,female,22.0,0,1,55.0
+0,2,female,38.0,0,0,13.0
+1,3,female,,0,0,7.8792
+1,3,female,,0,0,7.8792
+0,3,male,40.0,1,4,27.9
+0,2,male,29.0,1,0,27.7208
+0,3,female,45.0,0,1,14.4542
+0,3,male,35.0,0,0,7.05
+0,3,male,,1,0,15.5
+0,3,male,30.0,0,0,7.25
+1,1,female,60.0,1,0,75.25
+1,3,female,,0,0,7.2292
+1,3,female,,0,0,7.75
+1,1,female,24.0,0,0,69.3
+1,1,male,25.0,1,0,55.4417
+0,3,male,18.0,1,0,6.4958
+0,3,male,19.0,0,0,8.05
+0,1,male,22.0,0,0,135.6333
+0,3,female,3.0,3,1,21.075
+1,1,female,,1,0,82.1708
+1,3,female,22.0,0,0,7.25
+0,1,male,27.0,0,2,211.5
+0,3,male,20.0,0,0,4.0125
+0,3,male,19.0,0,0,7.775
+1,1,female,42.0,0,0,227.525
+1,3,female,1.0,0,2,15.7417
+0,3,male,32.0,0,0,7.925
+1,1,female,35.0,1,0,52.0
+0,3,male,,0,0,7.8958
+0,2,male,18.0,0,0,73.5
+0,3,male,1.0,5,2,46.9
+1,2,female,36.0,0,0,13.0
+0,3,male,,0,0,7.7292
+1,2,female,17.0,0,0,12.0
+1,1,male,36.0,1,2,120.0
+1,3,male,21.0,0,0,7.7958
+0,3,male,28.0,2,0,7.925
+1,1,female,23.0,1,0,113.275
+1,3,female,24.0,0,2,16.7
+0,3,male,22.0,0,0,7.7958
+0,3,female,31.0,0,0,7.8542
+0,2,male,46.0,0,0,26.0
+0,2,male,23.0,0,0,10.5
+1,2,female,28.0,0,0,12.65
+1,3,male,39.0,0,0,7.925
+0,3,male,26.0,0,0,8.05
+0,3,female,21.0,1,0,9.825
+0,3,male,28.0,1,0,15.85
+0,3,female,20.0,0,0,8.6625
+0,2,male,34.0,1,0,21.0
+0,3,male,51.0,0,0,7.75
+1,2,male,3.0,1,1,18.75
+0,3,male,21.0,0,0,7.775
+0,3,female,,3,1,25.4667
+0,3,male,,0,0,7.8958
+0,3,male,,0,0,6.8583
+1,1,female,33.0,1,0,90.0
+0,2,male,,0,0,0.0
+1,3,male,44.0,0,0,7.925
+0,3,female,,0,0,8.05
+1,2,female,34.0,1,1,32.5
+1,2,female,18.0,0,2,13.0
+0,2,male,30.0,0,0,13.0
+0,3,female,10.0,0,2,24.15
+0,3,male,,0,0,7.8958
+0,3,male,21.0,0,0,7.7333
+0,3,male,29.0,0,0,7.875
+0,3,female,28.0,1,1,14.4
+0,3,male,18.0,1,1,20.2125
+0,3,male,,0,0,7.25
+1,2,female,28.0,1,0,26.0
+1,2,female,19.0,0,0,26.0
+0,3,male,,0,0,7.75
+1,3,male,32.0,0,0,8.05
+1,1,male,28.0,0,0,26.55
+1,3,female,,1,0,16.1
+1,2,female,42.0,1,0,26.0
+0,3,male,17.0,0,0,7.125
+0,1,male,50.0,1,0,55.9
+1,1,female,14.0,1,2,120.0
+0,3,female,21.0,2,2,34.375
+1,2,female,24.0,2,3,18.75
+0,1,male,64.0,1,4,263.0
+0,2,male,31.0,0,0,10.5
+1,2,female,45.0,1,1,26.25
+0,3,male,20.0,0,0,9.5
+0,3,male,25.0,1,0,7.775
+1,2,female,28.0,0,0,13.0
+1,3,male,,0,0,8.1125
+1,1,male,4.0,0,2,81.8583
+1,2,female,13.0,0,1,19.5
+1,1,male,34.0,0,0,26.55
+1,3,female,5.0,2,1,19.2583
+1,1,male,52.0,0,0,30.5
+0,2,male,36.0,1,2,27.75
+0,3,male,,1,0,19.9667
+0,1,male,30.0,0,0,27.75
+1,1,male,49.0,1,0,89.1042
+0,3,male,,0,0,8.05
+1,3,male,29.0,0,0,7.8958
+0,1,male,65.0,0,0,26.55
+1,1,female,,1,0,51.8625
+1,2,female,50.0,0,0,10.5
+0,3,male,,0,0,7.75
+1,1,male,48.0,0,0,26.55
+0,3,male,34.0,0,0,8.05
+0,1,male,47.0,0,0,38.5
+0,2,male,48.0,0,0,13.0
+0,3,male,,0,0,8.05
+0,3,male,38.0,0,0,7.05
+0,2,male,,0,0,0.0
+0,1,male,56.0,0,0,26.55
+0,3,male,,0,0,7.725
+1,3,female,0.75,2,1,19.2583
+0,3,male,,0,0,7.25
+0,3,male,38.0,0,0,8.6625
+1,2,female,33.0,1,2,27.75
+1,2,female,23.0,0,0,13.7917
+0,3,female,22.0,0,0,9.8375
+0,1,male,,0,0,52.0
+0,2,male,34.0,1,0,21.0
+0,3,male,29.0,1,0,7.0458
+0,3,male,22.0,0,0,7.5208
+1,3,female,2.0,0,1,12.2875
+0,3,male,9.0,5,2,46.9
+0,2,male,,0,0,0.0
+0,3,male,50.0,0,0,8.05
+1,3,female,63.0,0,0,9.5875
+1,1,male,25.0,1,0,91.0792
+0,3,female,,3,1,25.4667
+1,1,female,35.0,1,0,90.0
+0,1,male,58.0,0,0,29.7
+0,3,male,30.0,0,0,8.05
+1,3,male,9.0,1,1,15.9
+0,3,male,,1,0,19.9667
+0,3,male,21.0,0,0,7.25
+0,1,male,55.0,0,0,30.5
+0,1,male,71.0,0,0,49.5042
+0,3,male,21.0,0,0,8.05
+0,3,male,,0,0,14.4583
+1,1,female,54.0,1,0,78.2667
+0,3,male,,0,0,15.1
+0,1,female,25.0,1,2,151.55
+0,3,male,24.0,0,0,7.7958
+0,3,male,17.0,0,0,8.6625
+0,3,female,21.0,0,0,7.75
+0,3,female,,0,0,7.6292
+0,3,female,37.0,0,0,9.5875
+1,1,female,16.0,0,0,86.5
+0,1,male,18.0,1,0,108.9
+1,2,female,33.0,0,2,26.0
+1,1,male,,0,0,26.55
+0,3,male,28.0,0,0,22.525
+1,3,male,26.0,0,0,56.4958
+1,3,male,29.0,0,0,7.75
+0,3,male,,0,0,8.05
+1,1,male,36.0,0,0,26.2875
+1,1,female,54.0,1,0,59.4
+0,3,male,24.0,0,0,7.4958
+0,1,male,47.0,0,0,34.0208
+1,2,female,34.0,0,0,10.5
+0,3,male,,0,0,24.15
+1,2,female,36.0,1,0,26.0
+0,3,male,32.0,0,0,7.8958
+1,1,female,30.0,0,0,93.5
+0,3,male,22.0,0,0,7.8958
+0,3,male,,0,0,7.225
+1,1,female,44.0,0,1,57.9792
+0,3,male,,0,0,7.2292
+0,3,male,40.5,0,0,7.75
+1,2,female,50.0,0,0,10.5
+0,1,male,,0,0,221.7792
+0,3,male,39.0,0,0,7.925
+0,2,male,23.0,2,1,11.5
+1,2,female,2.0,1,1,26.0
+0,3,male,,0,0,7.2292
+0,3,male,17.0,1,1,7.2292
+1,3,female,,0,2,22.3583
+0,3,female,30.0,0,0,8.6625
+1,2,female,7.0,0,2,26.25
+0,1,male,45.0,0,0,26.55
+1,1,female,30.0,0,0,106.425
+0,3,male,,0,0,14.5
+1,1,female,22.0,0,2,49.5
+1,1,female,36.0,0,2,71.0
+0,3,female,9.0,4,2,31.275
+0,3,female,11.0,4,2,31.275
+1,2,male,32.0,1,0,26.0
+0,1,male,50.0,1,0,106.425
+0,1,male,64.0,0,0,26.0
+1,2,female,19.0,1,0,26.0
+1,2,male,,0,0,13.8625
+0,3,male,33.0,1,1,20.525
+1,2,male,8.0,1,1,36.75
+1,1,male,17.0,0,2,110.8833
+0,2,male,27.0,0,0,26.0
+0,3,male,,0,0,7.8292
+1,3,male,22.0,0,0,7.225
+1,3,female,22.0,0,0,7.775
+0,1,male,62.0,0,0,26.55
+1,1,female,48.0,1,0,39.6
+0,1,male,,0,0,227.525
+1,1,female,39.0,1,1,79.65
+1,3,female,36.0,1,0,17.4
+0,3,male,,0,0,7.75
+0,3,male,40.0,0,0,7.8958
+0,2,male,28.0,0,0,13.5
+0,3,male,,0,0,8.05
+0,3,female,,0,0,8.05
+0,3,male,24.0,2,0,24.15
+0,3,male,19.0,0,0,7.8958
+0,3,female,29.0,0,4,21.075
+0,3,male,,0,0,7.2292
+1,3,male,32.0,0,0,7.8542
+1,2,male,62.0,0,0,10.5
+1,1,female,53.0,2,0,51.4792
+1,1,male,36.0,0,0,26.3875
+1,3,female,,0,0,7.75
+0,3,male,16.0,0,0,8.05
+0,3,male,19.0,0,0,14.5
+1,2,female,34.0,0,0,13.0
+1,1,female,39.0,1,0,55.9
+0,3,female,,1,0,14.4583
+1,3,male,32.0,0,0,7.925
+1,2,female,25.0,1,1,30.0
+1,1,female,39.0,1,1,110.8833
+0,2,male,54.0,0,0,26.0
+0,1,male,36.0,0,0,40.125
+0,3,male,,0,0,8.7125
+1,1,female,18.0,0,2,79.65
+0,2,male,47.0,0,0,15.0
+1,1,male,60.0,1,1,79.2
+0,3,male,22.0,0,0,8.05
+0,3,male,,0,0,8.05
+0,3,male,35.0,0,0,7.125
+1,1,female,52.0,1,0,78.2667
+0,3,male,47.0,0,0,7.25
+0,3,female,,0,2,7.75
+0,2,male,37.0,1,0,26.0
+0,3,male,36.0,1,1,24.15
+1,2,female,,0,0,33.0
+0,3,male,49.0,0,0,0.0
+0,3,male,,0,0,7.225
+1,1,male,49.0,1,0,56.9292
+1,2,female,24.0,2,1,27.0
+0,3,male,,0,0,7.8958
+0,1,male,,0,0,42.4
+0,3,male,44.0,0,0,8.05
+1,1,male,35.0,0,0,26.55
+0,3,male,36.0,1,0,15.55
+0,3,male,30.0,0,0,7.8958
+1,1,male,27.0,0,0,30.5
+1,2,female,22.0,1,2,41.5792
+1,1,female,40.0,0,0,153.4625
+0,3,female,39.0,1,5,31.275
+0,3,male,,0,0,7.05
+1,3,female,,1,0,15.5
+0,3,male,,0,0,7.75
+0,3,male,35.0,0,0,8.05
+1,2,female,24.0,1,2,65.0
+0,3,male,34.0,1,1,14.4
+0,3,female,26.0,1,0,16.1
+1,2,female,4.0,2,1,39.0
+0,2,male,26.0,0,0,10.5
+0,3,male,27.0,1,0,14.4542
+1,1,male,42.0,1,0,52.5542
+1,3,male,20.0,1,1,15.7417
+0,3,male,21.0,0,0,7.8542
+0,3,male,21.0,0,0,16.1
+0,1,male,61.0,0,0,32.3208
+0,2,male,57.0,0,0,12.35
+1,1,female,21.0,0,0,77.9583
+0,3,male,26.0,0,0,7.8958
+0,3,male,,0,0,7.7333
+1,1,male,80.0,0,0,30.0
+0,3,male,51.0,0,0,7.0542
+1,1,male,32.0,0,0,30.5
+0,1,male,,0,0,0.0
+0,3,female,9.0,3,2,27.9
+1,2,female,28.0,0,0,13.0
+0,3,male,32.0,0,0,7.925
+0,2,male,31.0,1,1,26.25
+0,3,female,41.0,0,5,39.6875
+0,3,male,,1,0,16.1
+0,3,male,20.0,0,0,7.8542
+1,1,female,24.0,0,0,69.3
+0,3,female,2.0,3,2,27.9
+1,3,male,,0,0,56.4958
+1,3,female,0.75,2,1,19.2583
+1,1,male,48.0,1,0,76.7292
+0,3,male,19.0,0,0,7.8958
+1,1,male,56.0,0,0,35.5
+0,3,male,,0,0,7.55
+1,3,female,23.0,0,0,7.55
+0,3,male,,0,0,7.8958
+1,2,female,18.0,0,1,23.0
+0,3,male,21.0,0,0,8.4333
+1,3,female,,0,0,7.8292
+0,3,female,18.0,0,0,6.75
+0,2,male,24.0,2,0,73.5
+0,3,male,,0,0,7.8958
+0,3,female,32.0,1,1,15.5
+0,2,male,23.0,0,0,13.0
+0,1,male,58.0,0,2,113.275
+1,1,male,50.0,2,0,133.65
+0,3,male,40.0,0,0,7.225
+0,1,male,47.0,0,0,25.5875
+0,3,male,36.0,0,0,7.4958
+1,3,male,20.0,1,0,7.925
+0,2,male,32.0,2,0,73.5
+0,2,male,25.0,0,0,13.0
+0,3,male,,0,0,7.775
+0,3,male,43.0,0,0,8.05
+1,1,female,,1,0,52.0
+1,2,female,40.0,1,1,39.0
+0,1,male,31.0,1,0,52.0
+0,2,male,70.0,0,0,10.5
+1,2,male,31.0,0,0,13.0
+0,2,male,,0,0,0.0
+0,3,male,18.0,0,0,7.775
+0,3,male,24.5,0,0,8.05
+1,3,female,18.0,0,0,9.8417
+0,3,female,43.0,1,6,46.9
+1,1,male,36.0,0,1,512.3292
+0,3,female,,0,0,8.1375
+1,1,male,27.0,0,0,76.7292
+0,3,male,20.0,0,0,9.225
+0,3,male,14.0,5,2,46.9
+0,2,male,60.0,1,1,39.0
+0,2,male,25.0,1,2,41.5792
+0,3,male,14.0,4,1,39.6875
+0,3,male,19.0,0,0,10.1708
+0,3,male,18.0,0,0,7.7958
+1,1,female,15.0,0,1,211.3375
+1,1,male,31.0,1,0,57.0
+1,3,female,4.0,0,1,13.4167
+1,3,male,,0,0,56.4958
+0,3,male,25.0,0,0,7.225
+0,1,male,60.0,0,0,26.55
+0,2,male,52.0,0,0,13.5
+0,3,male,44.0,0,0,8.05
+1,3,female,,0,0,7.7333
+0,1,male,49.0,1,1,110.8833
+0,3,male,42.0,0,0,7.65
+1,1,female,18.0,1,0,227.525
+1,1,male,35.0,0,0,26.2875
+0,3,female,18.0,0,1,14.4542
+0,3,male,25.0,0,0,7.7417
+0,3,male,26.0,1,0,7.8542
+0,2,male,39.0,0,0,26.0
+1,2,female,45.0,0,0,13.5
+1,1,male,42.0,0,0,26.2875
+1,1,female,22.0,0,0,151.55
+1,3,male,,1,1,15.2458
+1,1,female,24.0,0,0,49.5042
+0,1,male,,0,0,26.55
+1,1,male,48.0,1,0,52.0
+0,3,male,29.0,0,0,9.4833
+0,2,male,52.0,0,0,13.0
+0,3,male,19.0,0,0,7.65
+1,1,female,38.0,0,0,227.525
+1,2,female,27.0,0,0,10.5
+0,3,male,,0,0,15.5
+0,3,male,33.0,0,0,7.775
+1,2,female,6.0,0,1,33.0
+0,3,male,17.0,1,0,7.0542
+0,2,male,34.0,0,0,13.0
+0,2,male,50.0,0,0,13.0
+1,1,male,27.0,1,0,53.1
+0,3,male,20.0,0,0,8.6625
+1,2,female,30.0,3,0,21.0
+1,3,female,,0,0,7.7375
+0,2,male,25.0,1,0,26.0
+0,3,female,25.0,1,0,7.925
+1,1,female,29.0,0,0,211.3375
+0,3,male,11.0,0,0,18.7875
+0,2,male,,0,0,0.0
+0,2,male,23.0,0,0,13.0
+0,2,male,23.0,0,0,13.0
+0,3,male,28.5,0,0,16.1
+0,3,female,48.0,1,3,34.375
+1,1,male,35.0,0,0,512.3292
+0,3,male,,0,0,7.8958
+0,3,male,,0,0,7.8958
+1,1,male,,0,0,30.0
+0,1,male,36.0,1,0,78.85
+1,1,female,21.0,2,2,262.375
+0,3,male,24.0,1,0,16.1
+1,3,male,31.0,0,0,7.925
+0,1,male,70.0,1,1,71.0
+0,3,male,16.0,1,1,20.25
+1,2,female,30.0,0,0,13.0
+0,1,male,19.0,1,0,53.1
+0,3,male,31.0,0,0,7.75
+1,2,female,4.0,1,1,23.0
+1,3,male,6.0,0,1,12.475
+0,3,male,33.0,0,0,9.5
+0,3,male,23.0,0,0,7.8958
+1,2,female,48.0,1,2,65.0
+1,2,male,0.67,1,1,14.5
+0,3,male,28.0,0,0,7.7958
+0,2,male,18.0,0,0,11.5
+0,3,male,34.0,0,0,8.05
+1,1,female,33.0,0,0,86.5
+0,3,male,,0,0,14.5
+0,3,male,41.0,0,0,7.125
+1,3,male,20.0,0,0,7.2292
+1,1,female,36.0,1,2,120.0
+0,3,male,16.0,0,0,7.775
+1,1,female,51.0,1,0,77.9583
+0,1,male,,0,0,39.6
+0,3,female,30.5,0,0,7.75
+0,3,male,,1,0,24.15
+0,3,male,32.0,0,0,8.3625
+0,3,male,24.0,0,0,9.5
+0,3,male,48.0,0,0,7.8542
+0,2,female,57.0,0,0,10.5
+0,3,male,,0,0,7.225
+1,2,female,54.0,1,3,23.0
+0,3,male,18.0,0,0,7.75
+0,3,male,,0,0,7.75
+1,3,female,5.0,0,0,12.475
+0,3,male,,0,0,7.7375
+1,1,female,43.0,0,1,211.3375
+1,3,female,13.0,0,0,7.2292
+1,1,female,17.0,1,0,57.0
+0,1,male,29.0,0,0,30.0
+0,3,male,,1,2,23.45
+0,3,male,25.0,0,0,7.05
+0,3,male,25.0,0,0,7.25
+1,3,female,18.0,0,0,7.4958
+0,3,male,8.0,4,1,29.125
+1,3,male,1.0,1,2,20.575
+0,1,male,46.0,0,0,79.2
+0,3,male,,0,0,7.75
+0,2,male,16.0,0,0,26.0
+0,3,female,,8,2,69.55
+0,1,male,,0,0,30.6958
+0,3,male,25.0,0,0,7.8958
+0,2,male,39.0,0,0,13.0
+1,1,female,49.0,0,0,25.9292
+1,3,female,31.0,0,0,8.6833
+0,3,male,30.0,0,0,7.2292
+0,3,female,30.0,1,1,24.15
+0,2,male,34.0,0,0,13.0
+1,2,female,31.0,1,1,26.25
+1,1,male,11.0,1,2,120.0
+1,3,male,0.42,0,1,8.5167
+1,3,male,27.0,0,0,6.975
+0,3,male,31.0,0,0,7.775
+0,1,male,39.0,0,0,0.0
+0,3,female,18.0,0,0,7.775
+0,2,male,39.0,0,0,13.0
+1,1,female,33.0,1,0,53.1
+0,3,male,26.0,0,0,7.8875
+0,3,male,39.0,0,0,24.15
+0,2,male,35.0,0,0,10.5
+0,3,female,6.0,4,2,31.275
+0,3,male,30.5,0,0,8.05
+0,1,male,,0,0,0.0
+0,3,female,23.0,0,0,7.925
+0,2,male,31.0,1,1,37.0042
+0,3,male,43.0,0,0,6.45
+0,3,male,10.0,3,2,27.9
+1,1,female,52.0,1,1,93.5
+1,3,male,27.0,0,0,8.6625
+0,1,male,38.0,0,0,0.0
+1,3,female,27.0,0,1,12.475
+0,3,male,2.0,4,1,39.6875
+0,3,male,,0,0,6.95
+0,3,male,,0,0,56.4958
+1,2,male,1.0,0,2,37.0042
+1,3,male,,0,0,7.75
+1,1,female,62.0,0,0,80.0
+1,3,female,15.0,1,0,14.4542
+1,2,male,0.83,1,1,18.75
+0,3,male,,0,0,7.2292
+0,3,male,23.0,0,0,7.8542
+0,3,male,18.0,0,0,8.3
+1,1,female,39.0,1,1,83.1583
+0,3,male,21.0,0,0,8.6625
+0,3,male,,0,0,8.05
+1,3,male,32.0,0,0,56.4958
+1,1,male,,0,0,29.7
+0,3,male,20.0,0,0,7.925
+0,2,male,16.0,0,0,10.5
+1,1,female,30.0,0,0,31.0
+0,3,male,34.5,0,0,6.4375
+0,3,male,17.0,0,0,8.6625
+0,3,male,42.0,0,0,7.55
+0,3,male,,8,2,69.55
+0,3,male,35.0,0,0,7.8958
+0,2,male,28.0,0,1,33.0
+1,1,female,,1,0,89.1042
+0,3,male,4.0,4,2,31.275
+0,3,male,74.0,0,0,7.775
+0,3,female,9.0,1,1,15.2458
+1,1,female,16.0,0,1,39.4
+0,2,female,44.0,1,0,26.0
+1,3,female,18.0,0,1,9.35
+1,1,female,45.0,1,1,164.8667
+1,1,male,51.0,0,0,26.55
+1,3,female,24.0,0,3,19.2583
+0,3,male,,0,0,7.2292
+0,3,male,41.0,2,0,14.1083
+0,2,male,21.0,1,0,11.5
+1,1,female,48.0,0,0,25.9292
+0,3,female,,8,2,69.55
+0,2,male,24.0,0,0,13.0
+1,2,female,42.0,0,0,13.0
+1,2,female,27.0,1,0,13.8583
+0,1,male,31.0,0,0,50.4958
+0,3,male,,0,0,9.5
+1,3,male,4.0,1,1,11.1333
+0,3,male,26.0,0,0,7.8958
+1,1,female,47.0,1,1,52.5542
+0,1,male,33.0,0,0,5.0
+0,3,male,47.0,0,0,9.0
+1,2,female,28.0,1,0,24.0
+1,3,female,15.0,0,0,7.225
+0,3,male,20.0,0,0,9.8458
+0,3,male,19.0,0,0,7.8958
+0,3,male,,0,0,7.8958
+1,1,female,56.0,0,1,83.1583
+1,2,female,25.0,0,1,26.0
+0,3,male,33.0,0,0,7.8958
+0,3,female,22.0,0,0,10.5167
+0,2,male,28.0,0,0,10.5
+0,3,male,25.0,0,0,7.05
+0,3,female,39.0,0,5,29.125
+0,2,male,27.0,0,0,13.0
+1,1,female,19.0,0,0,30.0
+0,3,female,,1,2,23.45
+1,1,male,26.0,0,0,30.0
+0,3,male,32.0,0,0,7.75</script>
+<script>
+(function(){
+"use strict";
+const RAW_URL="https://raw.githubusercontent.com/datasciencedojo/datasets/master/titanic.csv";
+const NAMES=["Constante","2ª clase","3ª clase","Mujer","Edad","SibSp","Parch","ln(1+Tarifa)"];
+const $=id=>document.getElementById(id);
+const fmt=(x,d=3)=>(isFinite(x)?x.toLocaleString("es-ES",{minimumFractionDigits:d,maximumFractionDigits:d}):"–");
+const pct=(x,d=1)=>fmt(100*x,d)+" %";
+
+/* ---------- normal ---------- */
+function erfc(x){const z=Math.abs(x),t=1/(1+0.5*z);
+  const r=t*Math.exp(-z*z-1.26551223+t*(1.00002368+t*(0.37409196+t*(0.09678418+t*(-0.18628806+t*(0.27886807+t*(-1.13520398+t*(1.48851587+t*(-0.82215223+t*0.17087277)))))))));
+  return x>=0?r:2-r;}
+const Phi=x=>0.5*erfc(-x/Math.SQRT2);
+const phi=x=>Math.exp(-0.5*x*x)/Math.sqrt(2*Math.PI);
+const pval=z=>erfc(Math.abs(z)/Math.SQRT2);
+const stars=p=>p<0.01?"***":p<0.05?"**":p<0.10?"*":"";
+
+/* ---------- CSV ---------- */
+function parseCSV(txt){
+  const rows=[];let row=[],f="",q=false;
+  for(let i=0;i<txt.length;i++){const c=txt[i];
+    if(q){if(c==='"'){if(txt[i+1]==='"'){f+='"';i++;}else q=false;}else f+=c;}
+    else if(c==='"')q=true;else if(c===","){row.push(f);f="";}
+    else if(c==="\n"||c==="\r"){if(c==="\r"&&txt[i+1]==="\n")i++;row.push(f);f="";if(row.length>1)rows.push(row);row=[];}
+    else f+=c;}
+  if(f!==""||row.length){row.push(f);rows.push(row);}
+  const h=rows.shift().map(s=>s.trim());
+  return rows.map(r=>Object.fromEntries(h.map((k,j)=>[k,r[j]])));
+}
+
+/* ---------- álgebra ---------- */
+function inv(A){const n=A.length,M=A.map((r,i)=>[...r,...r.map((_,j)=>i===j?1:0)]);
+  for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;
+    [M[c],M[p]]=[M[p],M[c]];const d=M[c][c];for(let j=0;j<2*n;j++)M[c][j]/=d;
+    for(let r=0;r<n;r++)if(r!==c){const f=M[r][c];if(f)for(let j=0;j<2*n;j++)M[r][j]-=f*M[c][j];}}
+  return M.map(r=>r.slice(n));}
+const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+const quad=(g,V)=>g.reduce((s,gi,i)=>s+gi*dot(V[i],g),0);
+
+/* ---------- probit MLE ---------- */
+function probit(X,y){
+  const k=X[0].length,n=X.length;let b=new Array(k).fill(0),it=0,ll=-Infinity;
+  for(;it<100;it++){
+    const g=new Array(k).fill(0),H=[...Array(k)].map(()=>new Array(k).fill(0));let L=0;
+    for(let i=0;i<n;i++){const xb=dot(X[i],b),q=2*y[i]-1,P=Math.min(Math.max(Phi(q*xb),1e-300),1);
+      L+=Math.log(P);const lam=q*phi(q*xb)/P,w=lam*(lam+xb);
+      for(let a=0;a<k;a++){g[a]+=lam*X[i][a];for(let c=0;c<=a;c++)H[a][c]+=w*X[i][a]*X[i][c];}}
+    for(let a=0;a<k;a++)for(let c=0;c<a;c++)H[c][a]=H[a][c];
+    const Hi=inv(H),step=Hi.map(r=>dot(r,g));b=b.map((v,j)=>v+step[j]);
+    const done=Math.abs(L-ll)<1e-10&&Math.max(...step.map(Math.abs))<1e-8;ll=L;if(done)break;}
+  // varianza en el óptimo
+  const H=[...Array(k)].map(()=>new Array(k).fill(0));let L=0;
+  for(let i=0;i<n;i++){const xb=dot(X[i],b),q=2*y[i]-1,P=Math.max(Phi(q*xb),1e-300);L+=Math.log(P);
+    const lam=q*phi(q*xb)/P,w=lam*(lam+xb);for(let a=0;a<k;a++)for(let c=0;c<k;c++)H[a][c]+=w*X[i][a]*X[i][c];}
+  return{b,V:inv(H),ll:L,iters:it+1};
+}
+
+/* ---------- efectos marginales promedio (método delta) ---------- */
+function ame(X,b,V){
+  const n=X.length,k=b.length,res=[];
+  const disc=(set)=>{let m=0;const g=new Array(k).fill(0);
+    for(const x of X){const x1=x.slice(),x0=x.slice();for(const[j,v1,v0]of set){x1[j]=v1;x0[j]=v0;}
+      const a=dot(x1,b),c=dot(x0,b);m+=Phi(a)-Phi(c);const pa=phi(a),pc=phi(c);
+      for(let j=0;j<k;j++)g[j]+=pa*x1[j]-pc*x0[j];}
+    return{m:m/n,g:g.map(v=>v/n)};};
+  const cont=(j0)=>{let m=0;const g=new Array(k).fill(0);
+    for(const x of X){const xb=dot(x,b),p=phi(xb);m+=p*b[j0];
+      for(let j=0;j<k;j++)g[j]+=p*((j===j0?1:0)-xb*b[j0]*x[j]);}
+    return{m:m/n,g:g.map(v=>v/n)};};
+  const specs=[["2ª clase (vs 1ª)",disc([[1,1,0],[2,0,0]])],["3ª clase (vs 1ª)",disc([[1,0,0],[2,1,0]])],
+    ["Mujer (vs hombre)",disc([[3,1,0]])],["Edad (+1 año)",cont(4)],["SibSp (+1)",cont(5)],["Parch (+1)",cont(6)],["ln(1+Tarifa) (+1)",cont(7)]];
+  for(const[name,{m,g}]of specs){const se=Math.sqrt(quad(g,V));res.push({name,m,se,z:m/se,p:pval(m/se)});}
+  return res;
+}
+
+/* ---------- gráficos ---------- */
+const NS="http://www.w3.org/2000/svg";
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+function axes(svg,W,H,m,xt,yt,xl,yl,xmax,ymax){
+  const X=v=>m.l+(W-m.l-m.r)*v/xmax,Y=v=>H-m.b-(H-m.t-m.b)*v/ymax;
+  for(const v of yt){el("line",{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),stroke:"var(--rule)","stroke-width":1},svg);
+    el("text",{x:m.l-6,y:Y(v)+4,"text-anchor":"end"},svg).textContent=yl(v);}
+  for(const v of xt){el("text",{x:X(v),y:H-m.b+16,"text-anchor":"middle"},svg).textContent=xl(v);}
+  el("line",{x1:m.l,x2:W-m.r,y1:H-m.b,y2:H-m.b,stroke:"var(--muted)","stroke-width":1},svg);
+  return{X,Y};}
+function drawROC(pr,y){
+  const svg=$("roc");svg.innerHTML="";const W=300,H=260,m={l:40,r:12,t:10,b:36};
+  const idx=pr.map((p,i)=>i).sort((a,b)=>pr[b]-pr[a]);const P=y.reduce((s,v)=>s+v,0),N=y.length-P;
+  let tp=0,fp=0;const pts=[[0,0]];for(const i of idx){if(y[i])tp++;else fp++;pts.push([fp/N,tp/P]);}
+  const {X,Y}=axes(svg,W,H,m,[0,.25,.5,.75,1],[0,.25,.5,.75,1],v=>fmt(v,2),v=>fmt(v,2),1,1);
+  el("line",{x1:X(0),y1:Y(0),x2:X(1),y2:Y(1),stroke:"var(--muted)","stroke-dasharray":"4 4","stroke-width":1},svg);
+  const d=pts.map(([a,b],i)=>(i?"L":"M")+X(a).toFixed(1)+" "+Y(b).toFixed(1)).join("");
+  el("path",{d:d+`L${X(1)} ${Y(0)}Z`,fill:"var(--sea)","fill-opacity":.12,stroke:"none"},svg);
+  el("path",{d,fill:"none",stroke:"var(--sea)","stroke-width":2},svg);
+  el("text",{x:(W+m.l-m.r)/2,y:H-4,"text-anchor":"middle"},svg).textContent="1 − especificidad";
+}
+function drawCurves(b,medFare){
+  for(const[id,fem]of[["curveF",1],["curveM",0]]){
+    const svg=$(id);svg.innerHTML="";const W=320,H=220,m={l:40,r:12,t:10,b:34};
+    const {X,Y}=axes(svg,W,H,m,[0,20,40,60,80],[0,.25,.5,.75,1],v=>v,v=>(v*100)+"%",80,1);
+    el("text",{x:(W+m.l-m.r)/2,y:H-2,"text-anchor":"middle"},svg).textContent="edad (años)";
+    [1,2,3].forEach((c,ci)=>{let d="";for(let a=0;a<=80;a+=1){
+        const p=Phi(dot([1,c===2?1:0,c===3?1:0,fem,a,0,0,Math.log1p(medFare[c])],b));
+        d+=(a?"L":"M")+X(a).toFixed(1)+" "+Y(p).toFixed(1);}
+      el("path",{d,fill:"none",stroke:`var(--c${ci+1})`,"stroke-width":2.2},svg);
+      const p80=Phi(dot([1,c===2?1:0,c===3?1:0,fem,80,0,0,Math.log1p(medFare[c])],b));
+      el("circle",{cx:X(80),cy:Y(p80),r:3,fill:`var(--c${ci+1})`},svg);});
+  }
+}
+
+/* ---------- render ---------- */
+function median(a){const s=[...a].sort((x,y)=>x-y),n=s.length;return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2;}
+function run(text){
+  const all=parseCSV(text).map(r=>({s:+r.Survived,c:+r.Pclass,f:r.Sex==="female"?1:0,age:r.Age===""||r.Age==null?null:+r.Age,sib:+r.SibSp,par:+r.Parch,fare:+r.Fare}));
+  const d=all.filter(r=>r.age!==null&&!isNaN(r.age));
+  $("nMiss").textContent=all.length-d.length;$("nUsed").textContent=d.length;
+
+  // descriptivos
+  const surv=all.reduce((s,r)=>s+r.s,0)/all.length;
+  $("descStats").innerHTML=[["Pasajeros",all.length.toLocaleString("es-ES")],["Sobrevivieron",pct(surv)],["Mujeres",pct(all.filter(r=>r.f).length/all.length)],["Edad mediana",fmt(median(d.map(r=>r.age)),0)+" años"]]
+    .map(([k,v])=>`<div class="stat"><span class="k">${k}</span><span class="val">${v}</span></div>`).join("");
+  const rate=(f,c)=>{const g=all.filter(r=>r.f===f&&(c?r.c===c:true));return[g.reduce((s,r)=>s+r.s,0)/g.length,g.length];};
+  let ct="<thead><tr><th>Sexo</th><th>1ª clase</th><th>2ª clase</th><th>3ª clase</th><th>Total</th></tr></thead><tbody>";
+  for(const[f,lab]of[[1,"Mujeres"],[0,"Hombres"]]){ct+=`<tr><td class="v">${lab}</td>`;for(const c of[1,2,3,0]){const[r,n]=rate(f,c);ct+=`<td>${pct(r,0)} <span class="note">(${n})</span></td>`;}ct+="</tr>";}
+  $("tblCross").innerHTML=ct+"</tbody>";
+
+  // estimación
+  const X=d.map(r=>[1,r.c===2?1:0,r.c===3?1:0,r.f,r.age,r.sib,r.par,Math.log1p(r.fare)]),y=d.map(r=>r.s);
+  const {b,V,ll,iters}=probit(X,y);$("iters").textContent=iters;
+  const ybar=y.reduce((s,v)=>s+v,0)/y.length,n=y.length,k=b.length;
+  const ll0=n*(ybar*Math.log(ybar)+(1-ybar)*Math.log(1-ybar));
+  let t="<thead><tr><th>Variable</th><th>Coef.</th><th>Err. est.</th><th>z</th><th>p-valor</th><th>IC 95 %</th></tr></thead><tbody>";
+  b.forEach((v,j)=>{const se=Math.sqrt(V[j][j]),z=v/se,p=pval(z);
+    t+=`<tr><td class="v">${NAMES[j]}</td><td>${fmt(v,4)} <span class="sig">${stars(p)}</span></td><td>${fmt(se,4)}</td><td>${fmt(z,2)}</td><td>${p<0.001?"&lt;0,001":fmt(p,3)}</td><td>[${fmt(v-1.96*se,3)}; ${fmt(v+1.96*se,3)}]</td></tr>`;});
+  $("tblCoef").innerHTML=t+"</tbody>";
+
+  // AME
+  const M=ame(X,b,V);const lim=Math.max(...M.map(e=>Math.abs(e.m)+1.96*e.se))*1.05;
+  const pos=v=>50+50*v/lim;
+  $("ameBars").innerHTML=M.map(e=>{const a=pos(Math.min(0,e.m)),w=Math.abs(pos(e.m)-50);
+    return `<div class="row"><span>${e.name}</span><div class="track"><span class="zero" style="left:50%"></span><span class="bar" style="left:${a}%;width:${w}%;background:var(${e.m>=0?"--pos":"--neg"})"></span><span class="ci" style="left:${pos(e.m-1.96*e.se)}%;width:${pos(e.m+1.96*e.se)-pos(e.m-1.96*e.se)}%"></span></div><span class="num">${e.m>=0?"+":""}${fmt(100*e.m,1)} pp</span></div>`;}).join("");
+  let ta="<thead><tr><th>Efecto</th><th>dP</th><th>Err. est.</th><th>z</th><th>p-valor</th></tr></thead><tbody>";
+  M.forEach(e=>{ta+=`<tr><td class="v">${e.name}</td><td>${fmt(e.m,4)} <span class="sig">${stars(e.p)}</span></td><td>${fmt(e.se,4)}</td><td>${fmt(e.z,2)}</td><td>${e.p<0.001?"&lt;0,001":fmt(e.p,3)}</td></tr>`;});
+  $("tblAME").innerHTML=ta+"</tbody>";
+
+  // ajuste
+  const pr=X.map(x=>Phi(dot(x,b)));let TP=0,FP=0,FN=0,TN=0;
+  pr.forEach((p,i)=>{const h=p>=0.5;if(h&&y[i])TP++;else if(h)FP++;else if(y[i])FN++;else TN++;});
+  const order=pr.map((p,i)=>[p,y[i]]).sort((a,b2)=>a[0]-b2[0]);let rs=0,n1=0;
+  for(let i=0;i<order.length;){let j=i;while(j<order.length&&order[j][0]===order[i][0])j++;const r=(i+j+1)/2;for(let q=i;q<j;q++)if(order[q][1]){rs+=r;n1++;}i=j;}
+  const auc=(rs-n1*(n1+1)/2)/(n1*(n-n1));
+  const LR=2*(ll-ll0),mcf=1-ll/ll0,acc=(TP+TN)/n,aic=-2*ll+2*k,bic=-2*ll+k*Math.log(n);
+  $("fitStats").innerHTML=[["Log-verosimilitud",fmt(ll,2)],["LL modelo nulo",fmt(ll0,2)],["Pseudo R² McFadden",fmt(mcf,3)],["LR χ²("+(k-1)+")",fmt(LR,1)+" ***"],["AIC",fmt(aic,1)],["BIC",fmt(bic,1)],["Aciertos",pct(acc)],["AUC (ROC)",fmt(auc,3)]]
+    .map(([kk,v])=>`<div class="stat"><span class="k">${kk}</span><span class="val">${v}</span></div>`).join("");
+  $("tblConf").innerHTML=`<thead><tr><th>Real \\ Predicho</th><th>Sobrevive</th><th>No sobrevive</th></tr></thead><tbody><tr><td class="v">Sobrevivió</td><td>${TP}</td><td>${FN}</td></tr><tr><td class="v">No sobrevivió</td><td>${FP}</td><td>${TN}</td></tr></tbody>`;
+  $("confNote").textContent=`Sensibilidad ${pct(TP/(TP+FN))} · Especificidad ${pct(TN/(TN+FP))}. Un modelo que predijera “no sobrevive” para todos acertaría ${pct(1-ybar)}.`;
+  drawROC(pr,y);
+
+  const medFare={};for(const c of[1,2,3])medFare[c]=median(d.filter(r=>r.c===c).map(r=>r.fare));
+  drawCurves(b,medFare);
+
+  // simulador
+  const sim=()=>{const c=+$("sClass").value,f=$("sSex").value==="female"?1:0,a=+$("sAge").value,
+      s=Math.max(0,+$("sSib").value||0),pa=Math.max(0,+$("sPar").value||0),fa=Math.max(0,+$("sFare").value||0);
+    $("sAgeV").textContent=a;const xb=dot([1,c===2?1:0,c===3?1:0,f,a,s,pa,Math.log1p(fa)],b),p=Phi(xb);
+    $("sOut").textContent=pct(p);$("sBar").style.width=(100*p).toFixed(1)+"%";$("sXb").textContent="x′β = "+fmt(xb,3);};
+  ["sClass","sSex","sAge","sSib","sPar","sFare"].forEach(id=>$(id).addEventListener("input",sim));
+  $("sClass").addEventListener("change",()=>{$("sFare").value=medFare[+$("sClass").value];sim();});
+  sim();
+
+  // interpretación
+  const E=Object.fromEntries(M.map(e=>[e.name.split(" ")[0]+(e.name.includes("3ª")?"3":e.name.includes("2ª")?"2":""),e]));
+  const ex=(c,f,a)=>Phi(dot([1,c===2?1:0,c===3?1:0,f,a,0,0,Math.log1p(medFare[c])],b));
+  const pp=e=>fmt(Math.abs(100*e.m),1)+" puntos porcentuales";
+  $("interp").innerHTML=[
+    `<li><b>El modelo es globalmente significativo.</b> La razón de verosimilitudes (χ² = ${fmt(LR,1)} con ${k-1} g.l.) rechaza con holgura que todas las pendientes sean cero. El pseudo R² de McFadden de ${fmt(mcf,2)} es alto para datos de corte transversal binarios (valores entre 0,2 y 0,4 suelen considerarse un buen ajuste), clasifica bien al ${pct(acc,0)} de los pasajeros y alcanza un AUC de ${fmt(auc,2)}.</li>`,
+    `<li><b>El sexo es el determinante dominante.</b> Ser mujer eleva la probabilidad de sobrevivir en promedio ${pp(E.Mujer)}, manteniendo lo demás constante. Es la huella empírica del protocolo «mujeres y niños primero» en el embarque a los botes.</li>`,
+    `<li><b>La clase social pesa, y mucho.</b> Frente a 1ª clase, viajar en 2ª reduce la probabilidad en ${pp(E["2ª2"])} y en 3ª en ${pp(E["3ª3"])}. La 3ª clase estaba en las cubiertas inferiores, más lejos de los botes y con accesos restringidos.</li>`,
+    `<li><b>La edad reduce la supervivencia.</b> Cada año adicional resta en promedio ${fmt(Math.abs(100*E.Edad.m),2)} puntos; diez años equivalen a unos ${fmt(Math.abs(1000*E.Edad.m),1)} puntos menos. Los niños tuvieron prioridad.</li>`,
+    `<li><b>Viajar con hermanos o cónyuge penaliza</b> (${fmt(Math.abs(100*E.SibSp.m),1)} puntos menos por cada uno, p ${E.SibSp.p<0.01?"&lt; 0,01":"= "+fmt(E.SibSp.p,3)}): las familias numerosas, sobre todo en 3ª clase, tendían a permanecer juntas y tardar más. El número de padres o hijos (Parch, p = ${fmt(E.Parch.p,2)}) y la tarifa (p = ${fmt(E["ln(1+Tarifa)"].p,2)}) no son significativos una vez controlada la clase, porque la tarifa ya está casi explicada por ella.</li>`,
+    `<li><b>Perfiles extremos.</b> Una niña de 5 años en 1ª clase tiene una probabilidad estimada de ${pct(ex(1,1,5),0)}; un hombre de 40 años en 3ª clase, de ${pct(ex(3,0,40),0)}. La diferencia resume cómo se combinaron sexo, edad y clase la noche del naufragio.</li>`,
+    `<li><b>Cautelas.</b> Se descartan los 177 pasajeros sin edad (si faltan de forma no aleatoria, puede haber sesgo de selección; una alternativa es imputar la edad por título del nombre). Los efectos son asociaciones, no efectos causales. El modelo excluye a la tripulación, cuya tasa de supervivencia fue de alrededor del 23 %.</li>`
+  ].join("");
+}
+
+const embedded=$("csv").textContent.trim();
+try{run(embedded);}catch(e){$("status").textContent="No se pudieron procesar los datos incrustados: "+e.message;}
+$("btnFetch").addEventListener("click",async()=>{
+  $("status").textContent="Descargando…";
+  try{const r=await fetch(RAW_URL,{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);
+    const txt=await r.text();run(txt);$("status").textContent="Datos descargados de GitHub y modelo reestimado.";}
+  catch(e){$("status").textContent="No fue posible descargar desde GitHub en este visor (el navegador bloquea la conexión). Se mantienen los datos incrustados, que son una copia idéntica del archivo.";}
+});
+})();
+</script>
+
+</body>
+</html>
